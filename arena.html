@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ARENA — Daily XP</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@300;400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0e1a;
+  --bg2:#13152a;
+  --bg3:#1a1d35;
+  --bg4:#22264a;
+  --text:#f0f2ff;
+  --text2:#8b90b8;
+  --text3:#4a4f7a;
+  --border:#2a2f5a;
+  --sport:#1D9E75;
+  --learn:#378ADD;
+  --wow:#7F77DD;
+  --fear:#D85A30;
+  --grow:#D4537E;
+  --money:#BA7517;
+  --sport-bg:rgba(29,158,117,0.12);
+  --learn-bg:rgba(55,138,221,0.12);
+  --wow-bg:rgba(127,119,221,0.12);
+  --fear-bg:rgba(216,90,48,0.12);
+  --grow-bg:rgba(212,83,126,0.12);
+  --money-bg:rgba(186,117,23,0.12);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;overflow-x:hidden}
+body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;min-height:100vh}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* HEADER */
+.header{padding:1.25rem 1.25rem 0.75rem;background:var(--bg)}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem}
+.header-greeting{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:300;color:var(--text2);text-transform:uppercase;letter-spacing:2px}
+.header-date{font-size:10px;color:var(--text3)}
+.level-block{display:flex;align-items:center;gap:8px}
+.level-badge{background:var(--wow-bg);border:1px solid var(--wow);border-radius:20px;padding:3px 10px;font-family:'Unbounded',sans-serif;font-size:9px;font-weight:700;color:var(--wow);letter-spacing:1px;text-transform:uppercase}
+.xp-display{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700;color:var(--text2)}
+.xp-bar-wrap{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-bottom:0.5rem}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,var(--wow),var(--grow));border-radius:2px;transition:width 0.6s cubic-bezier(.4,0,.2,1)}
+.header-stats{display:flex;gap:1rem}
+.hstat{display:flex;flex-direction:column;gap:2px}
+.hstat-val{font-family:'Unbounded',sans-serif;font-size:16px;font-weight:900;color:var(--text)}
+.hstat-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+
+/* STREAK RECORD */
+.streak-row{display:flex;align-items:center;gap:6px;margin-top:0.5rem}
+.streak-badge{display:flex;align-items:center;gap:4px;background:var(--fear-bg);border:1px solid var(--fear);border-radius:12px;padding:2px 8px;font-size:10px;color:var(--fear)}
+.streak-fire{font-size:12px}
+.record-badge{display:flex;align-items:center;gap:4px;background:var(--money-bg);border:1px solid var(--money);border-radius:12px;padding:2px 8px;font-size:10px;color:var(--money)}
+
+/* WARN BANNER */
+.warn-banner{margin:0.75rem 1.25rem 0;background:rgba(216,90,48,0.08);border:1px solid rgba(216,90,48,0.3);border-radius:12px;padding:0.6rem 0.9rem;font-size:11px;color:var(--fear);display:none;line-height:1.5}
+
+/* NAV */
+.nav{display:flex;background:var(--bg2);border-top:1px solid var(--border);padding:0.5rem 0;position:sticky;bottom:0;z-index:100;margin-top:auto}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0.5rem;cursor:pointer;border:none;background:none;color:var(--text3);font-family:'Space Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;transition:color 0.2s}
+.nav-btn.active{color:var(--wow)}
+.nav-icon{font-size:18px;line-height:1}
+
+/* SCREENS */
+.screen{display:none;flex:1;overflow-y:auto;padding-bottom:1rem}
+.screen.active{display:block}
+
+/* ===== TODAY SCREEN ===== */
+.day-progress-block{padding:0.75rem 1.25rem;border-bottom:1px solid var(--border)}
+.day-progress-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem}
+.day-progress-count{font-family:'Unbounded',sans-serif;font-size:22px;font-weight:900}
+.day-progress-label{font-size:10px;color:var(--text2)}
+.day-xp-today{font-size:11px;color:var(--text2)}
+.day-progress-bar{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.day-progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--sport),var(--wow),var(--grow));border-radius:2px;transition:width 0.5s cubic-bezier(.4,0,.2,1)}
+
+.cats-list{padding:0.75rem 1.25rem;display:flex;flex-direction:column;gap:8px}
+
+.cat-card{border-radius:14px;border:1px solid var(--border);background:var(--bg2);overflow:hidden;transition:transform 0.2s,opacity 0.3s}
+.cat-card.done{opacity:0.6}
+.cat-card-header{display:flex;align-items:center;gap:10px;padding:0.875rem 1rem;cursor:pointer;user-select:none}
+.cat-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.cat-info{flex:1;min-width:0}
+.cat-name{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+.cat-task-preview{font-size:10px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-xp{font-size:10px;font-weight:700;margin-right:4px}
+.cat-check{width:24px;height:24px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;transition:all 0.3s;flex-shrink:0}
+.cat-card.done .cat-check{background:var(--sport);border-color:var(--sport)}
+
+/* pulsing red for evening */
+.cat-card.pulse-warn{animation:pulseWarn 2s ease-in-out infinite}
+@keyframes pulseWarn{0%,100%{box-shadow:0 0 0 0 rgba(216,90,48,0)}50%{box-shadow:0 0 0 4px rgba(216,90,48,0.2)}}
+
+.cat-body{padding:0 1rem 0.875rem;display:none}
+.cat-body.open{display:block}
+.cat-tasks{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.cat-task-item{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)}
+.cat-task-item.done-task{text-decoration:line-through;opacity:0.5}
+.task-check{width:18px;height:18px;border-radius:5px;border:1px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all 0.2s}
+.task-check.checked{background:var(--sport);border-color:var(--sport);color:#fff}
+.task-text{flex:1}
+.task-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:2px;transition:color 0.2s}
+.task-del:hover{color:var(--fear)}
+
+.add-task-row{display:flex;gap:6px}
+.add-task-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:11px;color:var(--text);font-family:'Space Mono',monospace;outline:none;transition:border-color 0.2s}
+.add-task-input:focus{border-color:var(--wow)}
+.add-task-btn{background:var(--wow);border:none;border-radius:8px;padding:6px 12px;font-size:11px;color:#fff;cursor:pointer;font-family:'Space Mono',monospace;font-weight:700;transition:transform 0.15s}
+.add-task-btn:active{transform:scale(0.95)}
+.mark-done-btn{margin-top:8px;width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px;font-size:10px;color:var(--text2);cursor:pointer;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:1px;transition:all 0.2s}
+.mark-done-btn:hover{border-color:var(--sport);color:var(--sport)}
+.cat-card.done .mark-done-btn{display:none}
+
+/* ===== STATS SCREEN ===== */
+.stats-section{padding:1rem 1.25rem}
+.section-title{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text2);margin-bottom:0.875rem}
+.filter-row{display:flex;gap:6px;margin-bottom:1rem}
+.filter-btn{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px;font-size:10px;color:var(--text2);cursor:pointer;font-family:'Space Mono',monospace;text-align:center;transition:all 0.2s}
+.filter-btn.active{background:var(--wow-bg);border-color:var(--wow);color:var(--wow)}
+
+.stats-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:0.875rem}
+.stat-card-val{font-family:'Unbounded',sans-serif;font-size:22px;font-weight:900;margin-bottom:4px}
+.stat-card-lbl{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+
+.chart-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1rem;position:relative}
+.chart-wrap canvas{max-height:180px}
+
+.radar-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1rem}
+.radar-wrap canvas{max-height:220px}
+
+.heatmap-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1rem;overflow-x:auto}
+.heatmap-title{font-family:'Unbounded',sans-serif;font-size:10px;font-weight:700;color:var(--text2);margin-bottom:0.75rem;text-transform:uppercase;letter-spacing:1px}
+.heatmap-grid{display:flex;gap:3px;flex-wrap:nowrap}
+.heatmap-col{display:flex;flex-direction:column;gap:3px}
+.heatmap-cell{width:11px;height:11px;border-radius:2px;cursor:pointer;transition:transform 0.15s}
+.heatmap-cell:hover{transform:scale(1.4)}
+
+.week-summary{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1rem}
+.week-cat-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.week-cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.week-cat-name{font-size:11px;color:var(--text2);flex:1}
+.week-cat-count{font-size:11px;font-weight:700}
+.week-cat-bar{height:3px;border-radius:2px;margin-top:2px}
+
+/* ===== HISTORY SCREEN ===== */
+.history-list{padding:0.75rem 1.25rem;display:flex;flex-direction:column;gap:8px}
+.history-day{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:0.875rem}
+.history-day-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.history-day-date{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700}
+.history-day-xp{font-size:10px;color:var(--money)}
+.history-day-cats{display:flex;gap:4px;flex-wrap:wrap}
+.history-cat-chip{font-size:9px;padding:2px 7px;border-radius:6px;font-weight:700}
+.history-tasks-list{margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.history-task-item{font-size:10px;color:var(--text2);padding-left:8px;border-left:2px solid var(--border)}
+
+/* ===== SETTINGS ===== */
+.settings-section{padding:1rem 1.25rem}
+.settings-btn{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:0.875rem 1rem;font-size:12px;color:var(--text);cursor:pointer;font-family:'Space Mono',monospace;text-align:left;margin-bottom:8px;transition:border-color 0.2s;display:flex;align-items:center;gap:10px}
+.settings-btn:hover{border-color:var(--wow)}
+.settings-icon{font-size:16px}
+
+/* ===== MODALS ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border-radius:20px 20px 0 0;padding:1.5rem 1.25rem;width:100%;max-width:480px;border-top:1px solid var(--border)}
+.modal-title{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;margin-bottom:1rem}
+.modal-close{float:right;background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;margin-top:-4px}
+
+/* Day detail modal */
+.day-detail-cats{display:flex;flex-direction:column;gap:6px}
+.day-detail-cat{display:flex;align-items:flex-start;gap:8px}
+.day-detail-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.day-detail-tasks{font-size:11px;color:var(--text2);line-height:1.6}
+
+/* ===== LEVEL UP ===== */
+.levelup-overlay{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1rem;pointer-events:none}
+.levelup-overlay.show{display:flex;animation:fadeInOut 3s forwards}
+@keyframes fadeInOut{0%{opacity:0;background:rgba(127,119,221,0)}20%{opacity:1;background:rgba(127,119,221,0.15)}80%{opacity:1;background:rgba(127,119,221,0.15)}100%{opacity:0;background:rgba(127,119,221,0)}}
+.levelup-title{font-family:'Unbounded',sans-serif;font-size:32px;font-weight:900;color:var(--wow);text-align:center;animation:slideDown 0.5s cubic-bezier(.4,0,.2,1);text-shadow:0 0 40px rgba(127,119,221,0.6)}
+@keyframes slideDown{from{transform:translateY(-60px);opacity:0}to{transform:translateY(0);opacity:1}}
+.levelup-sub{font-family:'Unbounded',sans-serif;font-size:14px;color:var(--text2);text-align:center}
+
+/* ===== XP FLOAT ===== */
+.xp-float{position:fixed;font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;color:var(--sport);pointer-events:none;z-index:400;animation:floatUp 1.2s forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-80px) scale(1.3)}}
+
+/* ===== PARTICLES ===== */
+.particle{position:fixed;border-radius:50%;pointer-events:none;z-index:400;animation:particleFly 1s forwards}
+@keyframes particleFly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0)}}
+
+/* CONFETTI */
+.confetti-piece{position:fixed;width:8px;height:8px;pointer-events:none;z-index:400;animation:confettiFall 1.5s forwards}
+@keyframes confettiFall{0%{opacity:1;transform:translate(var(--sx),var(--sy)) rotate(0deg)}100%{opacity:0;transform:translate(var(--ex),var(--ey)) rotate(720deg)}}
+
+textarea{resize:none;font-family:'Space Mono',monospace}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="title-block">
+      <div class="header-greeting" id="greeting">Доброе утро</div>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <div class="level-block">
+      <div class="xp-display" id="xpDisplay">0 XP</div>
+      <div class="level-badge" id="levelBadge">Старт</div>
+    </div>
+  </div>
+  <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div class="header-stats">
+      <div class="hstat"><span class="hstat-val" id="statTodayCount">0/6</span><span class="hstat-lbl">сегодня</span></div>
+      <div class="hstat"><span class="hstat-val" id="statStreak">0</span><span class="hstat-lbl">стрик</span></div>
+      <div class="hstat"><span class="hstat-val" id="statTotalDays">0</span><span class="hstat-lbl">всего дней</span></div>
+    </div>
+    <div class="streak-row">
+      <div class="record-badge"><span>🏆</span><span id="recordDisplay">Рекорд: 0</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- WARN BANNER -->
+<div class="warn-banner" id="warnBanner"></div>
+
+<!-- SCREENS -->
+<div class="screen active" id="screen-today">
+  <div class="day-progress-block">
+    <div class="day-progress-row">
+      <div>
+        <div class="day-progress-count" id="dayProgressCount">0/6</div>
+        <div class="day-progress-label">категорий закрыто сегодня</div>
+      </div>
+      <div class="day-xp-today" id="dayXpToday">+0 XP сегодня</div>
+    </div>
+    <div class="day-progress-bar"><div class="day-progress-bar-fill" id="dayProgressFill" style="width:0%"></div></div>
+  </div>
+  <div class="cats-list" id="catsList"></div>
+</div>
+
+<div class="screen" id="screen-stats">
+  <div class="stats-section">
+    <div class="section-title">Статистика</div>
+    <div class="filter-row">
+      <div class="filter-btn active" data-filter="week" onclick="setFilter('week')">Неделя</div>
+      <div class="filter-btn" data-filter="month" onclick="setFilter('month')">Месяц</div>
+      <div class="filter-btn" data-filter="all" onclick="setFilter('all')">Всё время</div>
+    </div>
+    <div class="stats-cards">
+      <div class="stat-card"><div class="stat-card-val" id="statXpPeriod">0</div><div class="stat-card-lbl">XP за период</div></div>
+      <div class="stat-card"><div class="stat-card-val" id="statFullDays">0</div><div class="stat-card-lbl">Полных дней</div></div>
+      <div class="stat-card"><div class="stat-card-val" id="statBestDay">0</div><div class="stat-card-lbl">Лучший день XP</div></div>
+      <div class="stat-card"><div class="stat-card-val" id="statActiveDays">0</div><div class="stat-card-lbl">Активных дней</div></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="section-title" style="margin-bottom:0.5rem">XP по дням</div>
+      <canvas id="xpChart"></canvas>
+    </div>
+    <div class="radar-wrap">
+      <div class="section-title" style="margin-bottom:0.5rem">Радар недели</div>
+      <canvas id="radarChart"></canvas>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1rem">
+      <div class="section-title" style="margin-bottom:0.75rem">По категориям</div>
+      <div id="weekSummary"></div>
+    </div>
+    <div class="heatmap-wrap">
+      <div class="heatmap-title">Активность — последние 3 месяца</div>
+      <div id="heatmapGrid"></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
+        <span style="font-size:9px;color:var(--text3)">0</span>
+        <div style="display:flex;gap:2px">
+          <div style="width:10px;height:10px;border-radius:2px;background:#1a1d35"></div>
+          <div style="width:10px;height:10px;border-radius:2px;background:#1a4a35"></div>
+          <div style="width:10px;height:10px;border-radius:2px;background:#1D6E50"></div>
+          <div style="width:10px;height:10px;border-radius:2px;background:#1D9E75"></div>
+          <div style="width:10px;height:10px;border-radius:2px;background:#7F77DD"></div>
+        </div>
+        <span style="font-size:9px;color:var(--text3)">6</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-history">
+  <div style="padding:1rem 1.25rem 0.5rem;display:flex;align-items:center;justify-content:space-between">
+    <div class="section-title" style="margin:0">История</div>
+  </div>
+  <div class="history-list" id="historyList"></div>
+</div>
+
+<div class="screen" id="screen-settings">
+  <div class="settings-section">
+    <div class="section-title">Настройки</div>
+    <button class="settings-btn" onclick="exportData()"><span class="settings-icon">📤</span> Экспорт данных (JSON)</button>
+    <button class="settings-btn" onclick="document.getElementById('importFile').click()"><span class="settings-icon">📥</span> Импорт данных (JSON)</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="settings-btn" onclick="if(confirm('Сбросить ВСЕ данные? Это необратимо'))resetData()"><span class="settings-icon">🗑️</span> Сбросить все данные</button>
+    <div style="margin-top:1.5rem;padding:1rem;background:var(--bg2);border:1px solid var(--border);border-radius:12px">
+      <div class="section-title" style="margin-bottom:0.5rem">Уровни</div>
+      <div id="levelsTable"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchScreen('today',this)">
+    <span class="nav-icon">⚡</span>Сегодня
+  </button>
+  <button class="nav-btn" onclick="switchScreen('stats',this)">
+    <span class="nav-icon">📊</span>Стат
+  </button>
+  <button class="nav-btn" onclick="switchScreen('history',this)">
+    <span class="nav-icon">📅</span>История
+  </button>
+  <button class="nav-btn" onclick="switchScreen('settings',this)">
+    <span class="nav-icon">⚙️</span>Настройки
+  </button>
+</nav>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="dayDetailModal" onclick="if(event.target===this)closeDayDetail()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDayDetail()">✕</button>
+    <div class="modal-title" id="dayDetailTitle"></div>
+    <div class="day-detail-cats" id="dayDetailCats"></div>
+  </div>
+</div>
+
+<!-- LEVEL UP -->
+<div class="levelup-overlay" id="levelupOverlay">
+  <div class="levelup-title" id="levelupTitle"></div>
+  <div class="levelup-sub" id="levelupSub"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const CATS = [
+  {id:'sport', name:'Спорт', icon:'🏋️', color:'var(--sport)', bg:'var(--sport-bg)', xp:50},
+  {id:'learn', name:'Обучение', icon:'📚', color:'var(--learn)', bg:'var(--learn-bg)', xp:60},
+  {id:'wow',   name:'WOW-решение', icon:'💡', color:'var(--wow)', bg:'var(--wow-bg)', xp:80},
+  {id:'fear',  name:'Через страх', icon:'🔥', color:'var(--fear)', bg:'var(--fear-bg)', xp:100},
+  {id:'grow',  name:'Развитие', icon:'🌱', color:'var(--grow)', bg:'var(--grow-bg)', xp:60},
+  {id:'money', name:'Допзаработок', icon:'💰', color:'var(--money)', bg:'var(--money-bg)', xp:70},
+];
+
+const LEVELS = [
+  {name:'Старт', min:0, max:500},
+  {name:'Новичок', min:500, max:1500},
+  {name:'Боец', min:1500, max:4000},
+  {name:'Машина', min:4000, max:8000},
+  {name:'Легенда', min:8000, max:15000},
+  {name:'Бог', min:15000, max:Infinity},
+];
+
+const BONUS_FULL_DAY = 100;
+const todayKey = () => new Date().toISOString().slice(0,10);
+
+let state = {
+  xp: 0,
+  streak: 0,
+  bestStreak: 0,
+  lastActiveDate: null,
+  days: {},   // {date: {cats:{id:{done,tasks:[{text,done}]}}, xpEarned, fullDay}}
+};
+
+function loadState(){
+  try{
+    const s = localStorage.getItem('arena_state');
+    if(s) state = JSON.parse(s);
+  }catch(e){}
+  ensureToday();
+}
+
+function saveState(){
+  localStorage.setItem('arena_state', JSON.stringify(state));
+}
+
+function ensureToday(){
+  const d = todayKey();
+  if(!state.days[d]){
+    state.days[d] = {cats:{}, xpEarned:0, fullDay:false};
+    CATS.forEach(c => {
+      state.days[d].cats[c.id] = {done:false, tasks:[]};
+    });
+  }
+  checkStreakContinuity();
+}
+
+function checkStreakContinuity(){
+  const d = todayKey();
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yKey = yesterday.toISOString().slice(0,10);
+  if(state.lastActiveDate && state.lastActiveDate !== d && state.lastActiveDate !== yKey){
+    state.streak = 0;
+  }
+}
+
+function getToday(){ return state.days[todayKey()]; }
+
+function getTodayDone(){ return CATS.filter(c=>getToday().cats[c.id]?.done).length; }
+
+function getLevel(xp){
+  for(let i=LEVELS.length-1;i>=0;i--){ if(xp>=LEVELS[i].min) return i; }
+  return 0;
+}
+
+// ============================================================
+// RENDER TODAY
+// ============================================================
+function renderToday(){
+  const today = getToday();
+  const done = getTodayDone();
+  const hour = new Date().getHours();
+  const isEvening = hour >= 20;
+
+  // progress
+  document.getElementById('dayProgressCount').textContent = done+'/6';
+  document.getElementById('dayProgressFill').style.width = (done/6*100)+'%';
+  document.getElementById('dayXpToday').textContent = '+'+today.xpEarned+' XP сегодня';
+  document.getElementById('statTodayCount').textContent = done+'/6';
+
+  const list = document.getElementById('catsList');
+  list.innerHTML = '';
+  CATS.forEach(c => {
+    const catData = today.cats[c.id];
+    const isDone = catData.done;
+    const el = document.createElement('div');
+    el.className = 'cat-card' + (isDone?' done':'') + (isEvening&&!isDone?' pulse-warn':'');
+    el.id = 'cat-card-'+c.id;
+    el.innerHTML = `
+      <div class="cat-card-header" onclick="toggleCatBody('${c.id}')">
+        <div class="cat-icon" style="background:${c.bg}">${c.icon}</div>
+        <div class="cat-info">
+          <div class="cat-name" style="color:${c.color}">${c.name}</div>
+          <div class="cat-task-preview" id="preview-${c.id}">${getCatPreview(c.id)}</div>
+        </div>
+        <span class="cat-xp" style="color:${c.color}">+${c.xp}</span>
+        <div class="cat-check" id="check-${c.id}">${isDone?'✓':''}</div>
+      </div>
+      <div class="cat-body" id="body-${c.id}">
+        <div class="cat-tasks" id="tasks-${c.id}"></div>
+        <div class="add-task-row">
+          <input class="add-task-input" id="input-${c.id}" placeholder="Добавить задачу..." onkeydown="if(event.key==='Enter')addTask('${c.id}')">
+          <button class="add-task-btn" onclick="addTask('${c.id}')">+</button>
+        </div>
+        ${!isDone?`<button class="mark-done-btn" onclick="markCatDone('${c.id}')">✓ Закрыть категорию</button>`:''}
+      </div>
+    `;
+    list.appendChild(el);
+    renderTasks(c.id);
+  });
+}
+
+function getCatPreview(catId){
+  const tasks = getToday().cats[catId].tasks;
+  if(!tasks.length) return 'Нет задач';
+  const undone = tasks.filter(t=>!t.done);
+  if(!undone.length) return 'Все задачи выполнены ✓';
+  return undone[0].text;
+}
+
+function toggleCatBody(catId){
+  const body = document.getElementById('body-'+catId);
+  body.classList.toggle('open');
+  if(body.classList.contains('open')){
+    setTimeout(()=>document.getElementById('input-'+catId)?.focus(),100);
+  }
+}
+
+function renderTasks(catId){
+  const tasks = getToday().cats[catId].tasks;
+  const el = document.getElementById('tasks-'+catId);
+  if(!el) return;
+  el.innerHTML = '';
+  tasks.forEach((t,i)=>{
+    const row = document.createElement('div');
+    row.className = 'cat-task-item'+(t.done?' done-task':'');
+    row.innerHTML = `
+      <div class="task-check${t.done?' checked':''}" onclick="toggleTask('${catId}',${i})">${t.done?'✓':''}</div>
+      <span class="task-text">${t.text}</span>
+      <button class="task-del" onclick="deleteTask('${catId}',${i})">✕</button>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function addTask(catId){
+  const inp = document.getElementById('input-'+catId);
+  const text = inp.value.trim();
+  if(!text) return;
+  getToday().cats[catId].tasks.push({text, done:false});
+  inp.value = '';
+  renderTasks(catId);
+  updatePreview(catId);
+  saveState();
+}
+
+function deleteTask(catId, idx){
+  getToday().cats[catId].tasks.splice(idx,1);
+  renderTasks(catId);
+  updatePreview(catId);
+  saveState();
+}
+
+function toggleTask(catId, idx){
+  const t = getToday().cats[catId].tasks[idx];
+  t.done = !t.done;
+  renderTasks(catId);
+  updatePreview(catId);
+  saveState();
+}
+
+function updatePreview(catId){
+  const el = document.getElementById('preview-'+catId);
+  if(el) el.textContent = getCatPreview(catId);
+}
+
+function markCatDone(catId){
+  const today = getToday();
+  if(today.cats[catId].done) return;
+  const cat = CATS.find(c=>c.id===catId);
+  const prevLevel = getLevel(state.xp);
+
+  today.cats[catId].done = true;
+  today.xpEarned += cat.xp;
+  state.xp += cat.xp;
+
+  const done = getTodayDone();
+  if(done === 6 && !today.fullDay){
+    today.fullDay = true;
+    today.xpEarned += BONUS_FULL_DAY;
+    state.xp += BONUS_FULL_DAY;
+    state.streak++;
+    if(state.streak > state.bestStreak) state.bestStreak = state.streak;
+    state.lastActiveDate = todayKey();
+  }
+
+  const newLevel = getLevel(state.xp);
+  saveState();
+
+  // Animate
+  animateCatDone(catId, cat.xp, cat.color);
+
+  if(done===6){
+    setTimeout(()=>triggerFullDay(), 400);
+  }
+
+  if(newLevel > prevLevel){
+    setTimeout(()=>triggerLevelUp(newLevel), done===6?2000:600);
+  }
+
+  renderHeader();
+  renderTodayProgress();
+
+  // Re-render the card
+  setTimeout(()=>renderToday(), 300);
+}
+
+function animateCatDone(catId, xpAmt, color){
+  const card = document.getElementById('cat-card-'+catId);
+  if(!card) return;
+  const rect = card.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+
+  // XP float
+  const xpEl = document.createElement('div');
+  xpEl.className = 'xp-float';
+  xpEl.textContent = '+'+xpAmt+' XP';
+  xpEl.style.left = cx+'px';
+  xpEl.style.top = cy+'px';
+  document.body.appendChild(xpEl);
+  setTimeout(()=>xpEl.remove(), 1200);
+
+  // Particles
+  const colors = [color,'#7F77DD','#D4537E','#1D9E75'];
+  for(let i=0;i<12;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = (i/12)*Math.PI*2;
+    const dist = 40+Math.random()*60;
+    p.style.cssText = `left:${cx}px;top:${cy}px;width:6px;height:6px;background:${colors[i%colors.length]};--tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 1000);
+  }
+}
+
+function triggerFullDay(){
+  const colors = ['#1D9E75','#378ADD','#7F77DD','#D85A30','#D4537E','#BA7517','#fff'];
+  for(let i=0;i<60;i++){
+    setTimeout(()=>{
+      const p = document.createElement('div');
+      p.className = 'confetti-piece';
+      const sx = Math.random()*window.innerWidth;
+      const sy = -20;
+      const ex = sx + (Math.random()-0.5)*200;
+      const ey = window.innerHeight + 20;
+      p.style.cssText = `left:${sx}px;top:${sy}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>0.5?'50%':'2px'};--sx:0px;--sy:0px;--ex:${ex-sx}px;--ey:${ey}px;`;
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(),1500);
+    }, i*20);
+  }
+}
+
+function triggerLevelUp(levelIdx){
+  const level = LEVELS[levelIdx];
+  const overlay = document.getElementById('levelupOverlay');
+  document.getElementById('levelupTitle').textContent = '⬆ '+level.name;
+  document.getElementById('levelupSub').textContent = 'Новый уровень разблокирован!';
+  overlay.classList.add('show');
+  setTimeout(()=>overlay.classList.remove('show'), 3000);
+}
+
+function renderTodayProgress(){
+  const today = getToday();
+  const done = getTodayDone();
+  document.getElementById('dayProgressCount').textContent = done+'/6';
+  document.getElementById('dayProgressFill').style.width = (done/6*100)+'%';
+  document.getElementById('dayXpToday').textContent = '+'+today.xpEarned+' XP сегодня';
+  document.getElementById('statTodayCount').textContent = done+'/6';
+}
+
+// ============================================================
+// HEADER
+// ============================================================
+function renderHeader(){
+  const hour = new Date().getHours();
+  const greetings = hour<12?'Доброе утро':hour<18?'Добрый день':'Добрый вечер';
+  document.getElementById('greeting').textContent = greetings;
+
+  const now = new Date();
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'});
+
+  const lvlIdx = getLevel(state.xp);
+  const level = LEVELS[lvlIdx];
+  const nextLevel = LEVELS[lvlIdx+1];
+  const pct = nextLevel ? Math.round((state.xp-level.min)/(nextLevel.min-level.min)*100) : 100;
+
+  document.getElementById('xpDisplay').textContent = state.xp+' XP';
+  document.getElementById('levelBadge').textContent = level.name;
+  document.getElementById('xpBarFill').style.width = pct+'%';
+  document.getElementById('statStreak').textContent = state.streak;
+  document.getElementById('statTotalDays').textContent = Object.keys(state.days).filter(d=>state.days[d].xpEarned>0).length;
+  document.getElementById('recordDisplay').textContent = 'Рекорд: '+state.bestStreak;
+}
+
+function renderWarnBanner(){
+  const banner = document.getElementById('warnBanner');
+  // Find category with longest absence
+  let worst = null, worstDays = 0;
+  CATS.forEach(c=>{
+    let days = 0;
+    const today = new Date();
+    for(let i=1;i<=30;i++){
+      const d = new Date(today); d.setDate(d.getDate()-i);
+      const key = d.toISOString().slice(0,10);
+      if(state.days[key]?.cats[c.id]?.done) break;
+      days++;
+    }
+    if(days > worstDays){ worstDays=days; worst=c; }
+  });
+  if(worst && worstDays >= 2){
+    banner.style.display='block';
+    banner.textContent = `⚠ Ты не делал ничего для «${worst.name}» уже ${worstDays} ${worstDays===1?'день':worstDays<5?'дня':'дней'}`;
+  } else {
+    banner.style.display='none';
+  }
+}
+
+// ============================================================
+// STATS
+// ============================================================
+let currentFilter = 'week';
+let xpChartInst = null, radarChartInst = null;
+
+function setFilter(f){
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));
+  renderStats();
+}
+
+function getDaysForFilter(f){
+  const now = new Date();
+  const keys = Object.keys(state.days).sort();
+  if(f==='week'){
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-6);
+    return keys.filter(k=>k>=cutoff.toISOString().slice(0,10));
+  } else if(f==='month'){
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-29);
+    return keys.filter(k=>k>=cutoff.toISOString().slice(0,10));
+  }
+  return keys;
+}
+
+function renderStats(){
+  const days = getDaysForFilter(currentFilter);
+  const daysData = days.map(d=>state.days[d]);
+
+  const totalXp = daysData.reduce((s,d)=>s+d.xpEarned,0);
+  const fullDays = daysData.filter(d=>d.fullDay).length;
+  const activeDays = daysData.filter(d=>d.xpEarned>0).length;
+  const bestDay = Math.max(0,...daysData.map(d=>d.xpEarned));
+
+  document.getElementById('statXpPeriod').textContent = totalXp;
+  document.getElementById('statFullDays').textContent = fullDays;
+  document.getElementById('statBestDay').textContent = bestDay;
+  document.getElementById('statActiveDays').textContent = activeDays;
+
+  renderXpChart(days);
+  renderRadarChart();
+  renderWeekSummary();
+  renderHeatmap();
+}
+
+function renderXpChart(days){
+  const ctx = document.getElementById('xpChart').getContext('2d');
+  const labels = days.map(d=>{
+    const dt = new Date(d+'T00:00:00');
+    return dt.toLocaleDateString('ru',{day:'numeric',month:'short'});
+  });
+  const data = days.map(d=>state.days[d].xpEarned);
+
+  if(xpChartInst) xpChartInst.destroy();
+  xpChartInst = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[{
+        data,
+        borderColor:'#7F77DD',
+        backgroundColor:'rgba(127,119,221,0.1)',
+        borderWidth:2,
+        pointBackgroundColor:'#7F77DD',
+        pointRadius:3,
+        tension:0.4,
+        fill:true,
+      }]
+    },
+    options:{
+      animation:{duration:800},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#4a4f7a',font:{size:9}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#4a4f7a',font:{size:9}},grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true}
+      }
+    }
+  });
+}
+
+function renderRadarChart(){
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  // Last 7 days
+  const now = new Date();
+  const data = CATS.map(c=>{
+    let count = 0;
+    for(let i=0;i<7;i++){
+      const d = new Date(now); d.setDate(d.getDate()-i);
+      const key = d.toISOString().slice(0,10);
+      if(state.days[key]?.cats[c.id]?.done) count++;
+    }
+    return count;
+  });
+
+  if(radarChartInst) radarChartInst.destroy();
+  radarChartInst = new Chart(ctx,{
+    type:'radar',
+    data:{
+      labels: CATS.map(c=>c.name),
+      datasets:[{
+        data,
+        borderColor:'#7F77DD',
+        backgroundColor:'rgba(127,119,221,0.15)',
+        pointBackgroundColor:'#7F77DD',
+        borderWidth:2,
+        pointRadius:4,
+      }]
+    },
+    options:{
+      animation:{duration:800},
+      plugins:{legend:{display:false}},
+      scales:{
+        r:{
+          min:0, max:7,
+          ticks:{stepSize:1,color:'#4a4f7a',backdropColor:'transparent',font:{size:8}},
+          grid:{color:'rgba(255,255,255,0.08)'},
+          pointLabels:{color:'#8b90b8',font:{size:9}},
+          angleLines:{color:'rgba(255,255,255,0.06)'},
+        }
+      }
+    }
+  });
+}
+
+function renderWeekSummary(){
+  const el = document.getElementById('weekSummary');
+  const now = new Date();
+  el.innerHTML = '';
+  CATS.forEach(c=>{
+    let count = 0;
+    for(let i=0;i<7;i++){
+      const d = new Date(now); d.setDate(d.getDate()-i);
+      const key = d.toISOString().slice(0,10);
+      if(state.days[key]?.cats[c.id]?.done) count++;
+    }
+    const pct = Math.round(count/7*100);
+    const row = document.createElement('div');
+    row.innerHTML = `
+      <div class="week-cat-row">
+        <div class="week-cat-dot" style="background:${c.color}"></div>
+        <span class="week-cat-name">${c.icon} ${c.name}</span>
+        <span class="week-cat-count" style="color:${c.color}">${count}/7</span>
+      </div>
+      <div style="height:3px;border-radius:2px;background:var(--bg4);margin-bottom:8px">
+        <div style="height:100%;border-radius:2px;background:${c.color};width:${pct}%;transition:width 0.5s"></div>
+      </div>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function renderHeatmap(){
+  const grid = document.getElementById('heatmapGrid');
+  grid.innerHTML = '';
+  const today = new Date();
+  const days = 84; // 12 weeks
+  const cols = 12;
+  const rows = 7;
+
+  for(let col=0;col<cols;col++){
+    const colEl = document.createElement('div');
+    colEl.className = 'heatmap-col';
+    for(let row=0;row<rows;row++){
+      const dayOffset = (cols-1-col)*7+(rows-1-row);
+      const d = new Date(today); d.setDate(d.getDate()-dayOffset);
+      const key = d.toISOString().slice(0,10);
+      const dayData = state.days[key];
+      const doneCnt = dayData ? CATS.filter(c=>dayData.cats[c.id]?.done).length : 0;
+      const cell = document.createElement('div');
+      cell.className = 'heatmap-cell';
+      cell.style.background = getHeatColor(doneCnt);
+      cell.title = key+': '+doneCnt+'/6';
+      cell.onclick = ()=>openDayDetail(key);
+      colEl.appendChild(cell);
+    }
+    grid.appendChild(colEl);
+  }
+}
+
+function getHeatColor(n){
+  if(n===0) return '#1a1d35';
+  if(n<=1) return '#1a4a35';
+  if(n<=2) return '#1D6E50';
+  if(n<=4) return '#1D9E75';
+  if(n<=5) return '#5DCAA5';
+  return '#7F77DD';
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  const keys = Object.keys(state.days).sort().reverse();
+  keys.forEach(key=>{
+    const d = state.days[key];
+    if(!d.xpEarned && !CATS.some(c=>d.cats[c.id]?.tasks?.length)) return;
+    const dt = new Date(key+'T00:00:00');
+    const dateStr = dt.toLocaleDateString('ru',{weekday:'short',day:'numeric',month:'long'});
+    const el = document.createElement('div');
+    el.className = 'history-day';
+    const chips = CATS.filter(c=>d.cats[c.id]?.done).map(c=>`<span class="history-cat-chip" style="background:${c.bg};color:${c.color}">${c.icon}</span>`).join('');
+    el.innerHTML = `
+      <div class="history-day-header">
+        <span class="history-day-date">${dateStr}</span>
+        <span class="history-day-xp">+${d.xpEarned} XP${d.fullDay?' ⚡':''}</span>
+      </div>
+      <div class="history-day-cats">${chips}</div>
+    `;
+    list.appendChild(el);
+  });
+  if(!list.children.length){
+    list.innerHTML = '<div style="text-align:center;color:var(--text3);padding:2rem;font-size:12px">История пуста — начни сегодня!</div>';
+  }
+}
+
+// ============================================================
+// DAY DETAIL MODAL
+// ============================================================
+function openDayDetail(key){
+  const d = state.days[key];
+  if(!d) return;
+  const dt = new Date(key+'T00:00:00');
+  document.getElementById('dayDetailTitle').textContent = dt.toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'});
+  const catsEl = document.getElementById('dayDetailCats');
+  catsEl.innerHTML = '';
+  CATS.forEach(c=>{
+    const catData = d.cats[c.id];
+    if(!catData) return;
+    const tasks = catData.tasks||[];
+    const hasTasks = tasks.length>0;
+    const el = document.createElement('div');
+    el.className = 'day-detail-cat';
+    el.innerHTML = `
+      <div class="day-detail-dot" style="background:${catData.done?c.color:'var(--text3)'}"></div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:${catData.done?c.color:'var(--text3)'};">${c.icon} ${c.name}${catData.done?' ✓':''}</div>
+        ${hasTasks?`<div class="day-detail-tasks">${tasks.map(t=>`<span style="${t.done?'text-decoration:line-through;opacity:0.5':''}">${t.done?'✓':'·'} ${t.text}</span>`).join('<br>')}</div>`:''}
+      </div>
+    `;
+    catsEl.appendChild(el);
+  });
+  document.getElementById('dayDetailModal').classList.add('open');
+}
+
+function closeDayDetail(){
+  document.getElementById('dayDetailModal').classList.remove('open');
+}
+
+// ============================================================
+// LEVELS TABLE
+// ============================================================
+function renderLevelsTable(){
+  const el = document.getElementById('levelsTable');
+  el.innerHTML = LEVELS.map((l,i)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px">
+      <span style="color:${i<=getLevel(state.xp)?'var(--wow)':'var(--text3)'}">${i<=getLevel(state.xp)?'✓ ':''} ${l.name}</span>
+      <span style="color:var(--text3)">${l.min} XP${l.max===Infinity?'+':'→'+l.max}</span>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// EXPORT / IMPORT
+// ============================================================
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'arena_backup_'+todayKey()+'.json';
+  a.click();
+}
+
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    try{
+      const imported = JSON.parse(ev.target.result);
+      if(confirm('Импортировать данные? Текущие данные будут заменены.')){
+        state = imported;
+        saveState();
+        init();
+        alert('Импорт успешен!');
+      }
+    }catch(err){ alert('Ошибка файла'); }
+  };
+  r.readAsText(file);
+}
+
+function resetData(){
+  state = {xp:0,streak:0,bestStreak:0,lastActiveDate:null,days:{}};
+  saveState();
+  init();
+}
+
+// ============================================================
+// NAV
+// ============================================================
+function switchScreen(name, btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(name==='stats'){ renderStats(); }
+  if(name==='history'){ renderHistory(); }
+  if(name==='settings'){ renderLevelsTable(); }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  loadState();
+  renderHeader();
+  renderWarnBanner();
+  renderToday();
+}
+
+init();
+</script>
+</body>
+</html>
